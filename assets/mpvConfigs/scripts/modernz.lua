@@ -4335,6 +4335,18 @@ mp.set_key_bindings({
 }, "showhide_wc", "force")
 do_enable_keybindings()
 
+-- double click: fullscreen only when NOT over a reactive component (button, slider, ...)
+local function dbl_click_fullscreen()
+    for _, el in ipairs(elements) do
+        local er = el.eventresponder
+        if er and el.enabled ~= false and mouse_hit(el) and
+            (er["mbtn_left_up"] or er["mbtn_left_down"]) then
+            return
+        end
+    end
+    mp.commandv("cycle", "fullscreen")
+end
+
 --mouse input bindings
 mp.set_key_bindings({
     {"mbtn_left",           function() process_event("mbtn_left", "up") end,
@@ -4350,7 +4362,7 @@ mp.set_key_bindings({
                             function() process_event("shift+mbtn_left", "down")  end},
     {"wheel_up",            function() process_event("wheel_up", "press") end},
     {"wheel_down",          function() process_event("wheel_down", "press") end},
-    {"mbtn_left_dbl",       "ignore"},
+    {"mbtn_left_dbl",       dbl_click_fullscreen},
     {"shift+mbtn_left_dbl", "ignore"},
     {"mbtn_right_dbl",      "ignore"},
 }, "input", "force")
@@ -4359,12 +4371,14 @@ mp.enable_key_bindings("input")
 mp.set_key_bindings({
     {"mbtn_left",           function() process_event("mbtn_left", "up") end,
                             function() process_event("mbtn_left", "down")  end},
+    {"mbtn_left_dbl", dbl_click_fullscreen},
 }, "window-controls", "force")
 mp.enable_key_bindings("window-controls")
 
 mp.set_key_bindings({
     {"mbtn_left", function() process_event("mbtn_left", "up") end,
                   function() process_event("mbtn_left", "down") end},
+    {"mbtn_left_dbl", dbl_click_fullscreen},
 }, "window-controls-right", "force")
 mp.enable_key_bindings("window-controls-right")
 
