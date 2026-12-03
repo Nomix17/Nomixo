@@ -134,6 +134,12 @@ export async function createDownloadNavigator(newEntry) {
   });
 }
 
+async function ensureNavigator(entry) {
+  if (!entry?.downloadPath) return;
+  const navigatorPath = path.join(entry.downloadPath, Paths.navigatorFileName);
+  if (!await pathExists(navigatorPath)) await createDownloadNavigator(entry);
+}
+
 export async function changeDownloadEntryInfo(torrentId, newMediaInfo) {
   await withFileLock(Paths.downloadLibraryFilePath, async () => {
     const downloadLibraryInfo = await loadDownloadStorage();
@@ -177,7 +183,7 @@ export async function saveDownloadProgress(torrentEntry, downloadedBytes, totalS
   const isDone = torrentEntry.Status === "DONE";
   const typeOfSave = isDone ? "Download-Complete" : "Download";
 
-  const downloadPath = await withFileLock(Paths.downloadLibraryFilePath, async () => {
+  const savedEntry = await withFileLock(Paths.downloadLibraryFilePath, async () => {
     const downloadLib = await loadDownloadStorage();
 
     const existingIndex = downloadLib.downloads.findIndex(
@@ -195,11 +201,13 @@ export async function saveDownloadProgress(torrentEntry, downloadedBytes, totalS
     }
 
     await overwriteStorageFile(Paths.downloadLibraryFilePath, downloadLib);
-    return entry.downloadPath;
+    return { ...entry };
   });
 
-  if (!downloadPath) return;
+  if (!savedEntry?.downloadPath) return;
 
+  await ensureNavigator(savedEntry);
+  const downloadPath = savedEntry.downloadPath;
   const navigatorPath = path.join(downloadPath, Paths.navigatorFileName);
   try {
     await withFileLock(navigatorPath, async () => {
@@ -235,6 +243,7 @@ export async function editDownloadStorageEntry(torrentId, key, value) {
 
     await overwriteStorageFile(Paths.downloadLibraryFilePath, library);
 
+    await ensureNavigator(entry);
     const navigatorPath = path.join(entry.downloadPath, Paths.navigatorFileName);
     try {
       await withFileLock(navigatorPath, async () => {
@@ -272,11 +281,13 @@ export async function applyDownloadStatusChanges(changes) {
     }
     if (updated.length)
       await overwriteStorageFile(Paths.downloadLibraryFilePath, library);
-    return updated.map(e => ({ downloadPath: e.downloadPath, status: e.Status, time: e.StatusUpdateTime }));
+    return updated.map(e => ({ ...e }));
   });
 
-  await Promise.all(touched.map(async ({ downloadPath, status, time }) => {
+  await Promise.all(touched.map(async (entry) => {
+    const { downloadPath, Status: status, StatusUpdateTime: time } = entry;
     if (!downloadPath) return;
+    await ensureNavigator(entry);
     const navigatorPath = path.join(downloadPath, Paths.navigatorFileName);
     try {
       await withFileLock(navigatorPath, async () => {
