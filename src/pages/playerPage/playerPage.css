@@ -370,7 +370,7 @@ body::before{
   height: 50px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 15px;
   background: #fff;
   color: #111;
 }
