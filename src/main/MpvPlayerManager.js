@@ -53,9 +53,6 @@ class MpvPlayerManager {
       if (!(await pathExists(Paths.videoCachePath))) {
         await mkdir(Paths.videoCachePath, { recursive: true });
       }
-      if (!(await pathExists(Paths.videoCachePath))) {
-        await mkdir(Paths.videoCachePath, { recursive: true });
-      }
 
       const client = new WebTorrent();
       const torrent = client.add(magnet, { path: Paths.videoCachePath });
@@ -167,11 +164,11 @@ class MpvPlayerManager {
     });
   }
 
-  cleanup() {
+  cleanup({ showWindow = true } = {}) {
     this.#nextEpisodeManager.reset();
     if (this.#streamClient) this.#streamClient.destroy();
     if (this.#mpv) this.#mpv.kill();
-    this.#restoreWindowOnce();
+    if (showWindow) this.#restoreWindowOnce();
     if (this.#worker && this.#worker.threadId !== -1) {
       this.#ipc?.call("shutdown").catch(() => {});
       this.#worker = null;
@@ -246,6 +243,18 @@ class MpvPlayerManager {
       closeWorker();
     };
 
+    const handleUnexpectedExit = () => {
+      if (handled) return;
+      handled = true;
+      log.warn("mpv ended without EXIT_MPV, closing main window");
+      this.inVideoPlayerPage = false;
+      this.#savePlaybackPosition(this.#lastSecondBeforeQuit, metaData)
+        .catch((err) => log.formattedError("Failed to save playback position:", err));
+      this.cleanup({ showWindow: false });
+      this.#hasSnapshot = false;
+      if (!this.#browserWindow.isDestroyed()) this.#browserWindow.close();
+    };
+
     const ipc = createIPC(worker, {
       getPlaybackConfig: () => session,
       getWindowConfigs: async () => ({
@@ -277,11 +286,16 @@ class MpvPlayerManager {
           case "mpv_output": {
             const nextEpisodeRequested = this.#handleMpvOutput(payload);
 
+            if (String(payload).includes("EXIT_MPV") && !nextEpisodeRequested) {
+              handleDone();
+              break;
+            }
+
             if (nextEpisodeRequested && !handled) {
               if (this.#nextEpisodeManager.hasNext()) {
                 handled = true;
                 this.#savePlaybackPosition(this.#lastSecondBeforeQuit, metaData)
-        .catch((err) => log.formattedError("Failed to save playback position:", err));
+                  .catch((err) => log.formattedError("Failed to save playback position:", err));
                 Promise.resolve(closeWorker())
                   .then(() => this.#playNextEpisode())
                   .catch((err) => {
@@ -294,7 +308,7 @@ class MpvPlayerManager {
           }
 
           case "playback_done":
-            handleDone();
+            handleUnexpectedExit();
             break;
 
           case "playback_error":
@@ -314,7 +328,7 @@ class MpvPlayerManager {
       ipc.close();
       log.info(`Mpv Worker exited with code ${code}`);
       if (code === 0 || code === null) {
-        handleDone();
+        handleUnexpectedExit();
       } else {
         handleError(`Worker exited abnormally with code ${code}`);
       }
@@ -325,8 +339,11 @@ class MpvPlayerManager {
     const line = data.toString();
     const nextEpisodeRequested = line.includes("PLAY_NEXT_EPISODE");
 
-    if(this.#browserWindow?.isVisible() && (line.includes("MPV_WINDOW_OPENED") || line.includes("AV:")))
-      this.#hideWindow();
+    if(
+      this.#browserWindow?.isVisible() && (
+      line.includes("MPV_WINDOW_OPENED") ||
+      line.includes("AV:")
+      )) this.#hideWindow();
 
     if (this.#hasSnapshot) {
       for (const m of line.matchAll(/(FULLSCREEN|MAXIMIZED)_(ON|OFF)/g)) {

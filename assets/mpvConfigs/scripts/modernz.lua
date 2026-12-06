@@ -2896,7 +2896,7 @@ local function osc_init()
     -- Close: 🗙
     ne = new_element("close", "button")
     ne.content = icons.window.close
-    ne.eventresponder["mbtn_left_up"] = function () mp.commandv("quit") end
+    ne.eventresponder["mbtn_left_up"] = function () io.stdout:write("EXIT_MPV\n"); io.stdout:flush() end
 
     -- Minimize: 🗕
     ne = new_element("minimize", "button")
