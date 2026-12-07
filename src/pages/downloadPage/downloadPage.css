@@ -1159,6 +1159,39 @@
   opacity: 0.45;
 }
 
+.search-clear-btn {
+  flex-shrink: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.search-clear-btn svg {
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.search-clear-btn:hover,
+.search-clear-btn:focus-visible {
+  opacity: 1;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.download-search-wrapper.has-value .search-clear-btn {
+  display: flex;
+}
+
 /* nothing completed yet: nothing to search */
 .download-search-wrapper.disabled {
   opacity: 0.35;

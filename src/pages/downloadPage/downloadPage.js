@@ -1905,6 +1905,16 @@ async function setupDoneSearch() {
     wrapper.classList.toggle("has-value", input.value.length > 0);
   });
 
+  const clearBtn = document.getElementById("completed-download-search-clear");
+  clearBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    input.value = "";
+    doneDownloadsDiv.querySelectorAll(".series-group")
+      .forEach(g => delete g.dataset.searchCollapsed);
+    applyDoneSearchFilter();
+    input.focus();
+  });
+
   input.addEventListener("focus", openDoneCategory);
   input.addEventListener("blur", () => { dontGoBack = false });
 
