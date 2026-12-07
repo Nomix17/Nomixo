@@ -21,7 +21,7 @@ async function loadDataFromLibrary() {
     addEmptyLibraryWarning(RightmiddleDiv);
     return;
   }
-  fetchMediaDataFromLibrary(apiKey, libraryInfo, SavedMedia, RightmiddleDiv);
+  await fetchMediaDataFromLibrary(apiKey, libraryInfo, SavedMedia, RightmiddleDiv);
   updatePosters(libraryInfo);
 }
 
