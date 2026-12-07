@@ -1861,7 +1861,16 @@ function applyDoneSearchFilter() {
   for (const group of doneDownloadsDiv.querySelectorAll(".series-group")) {
     const hasVisible = !!group.querySelector(".download-media:not(.hide)");
     group.classList.toggle("hide", !hasVisible);
-    group.classList.toggle("search-open", query.length > 0 && hasVisible);
+
+    const searching = query.length > 0 && hasVisible;
+    if (!searching) delete group.dataset.searchCollapsed;
+
+    group.classList.toggle(
+      "search-open",
+      searching && group.dataset.searchCollapsed !== "1"
+    );
+    group.querySelector(".series-group-header")
+      ?.setAttribute("aria-expanded", String(isSeriesGroupOpen(group)));
   }
 
   wrapper.classList.toggle("has-value", input.value.length > 0);
@@ -1890,6 +1899,8 @@ async function setupDoneSearch() {
 
   input.addEventListener("input", () => {
     openDoneCategory();
+    doneDownloadsDiv.querySelectorAll(".series-group")
+      .forEach(g => delete g.dataset.searchCollapsed);
     applyDoneSearchFilter();
     wrapper.classList.toggle("has-value", input.value.length > 0);
   });
@@ -2035,7 +2046,19 @@ function createSeriesGroupElement(seriesKey, seriesTitle) {
 
   const header = group.querySelector(".series-group-header");
   header.prepend(createSelectCheckbox("Select whole series", "series-group-select"));
-  const toggle = () => setSeriesGroupExpanded(group, !group.classList.contains("expanded"));
+  const toggle = () => {
+    if(isSeriesGroupOpen(group)) {
+      if(group.classList.contains("search-open"))
+        group.dataset.searchCollapsed = "1";
+
+      group.classList.add("expanded");
+      group.classList.remove("search-open");
+      setSeriesGroupExpanded(group, false);
+    } else {
+      delete group.dataset.searchCollapsed;
+      setSeriesGroupExpanded(group, true);
+    }
+  };
   header.addEventListener("click", toggle);
   header.addEventListener("keydown", (e) => {
     if(e.target !== header) return;
@@ -2069,6 +2092,10 @@ function createSeriesGroupElement(seriesKey, seriesTitle) {
   });
 
   return group;
+}
+
+function isSeriesGroupOpen(group) {
+  return group.classList.contains("expanded") || group.classList.contains("search-open");
 }
 
 function setSeriesGroupExpanded(group, expanded, animate = true) {
