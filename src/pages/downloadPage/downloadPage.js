@@ -615,14 +615,6 @@ function createFinishedDownloadsContextMenu(totalSizeElement,MediaInfo) {
   const menuDiv = document.createElement("div");
   menuDiv.classList.add("select-dropdown");
 
-  const playWithExternalPlayerOption = document.createElement("div");
-  playWithExternalPlayerOption.textContent = "Play Using External Player";
-  playWithExternalPlayerOption.classList.add("select-option");
-
-  const playWithInternalPlayerOption = document.createElement("div");
-  playWithInternalPlayerOption.textContent = "Play Using Built-in Player";
-  playWithInternalPlayerOption.classList.add("select-option");
-
   const importExternalSubs = document.createElement("div");
   importExternalSubs.textContent = "Import External Subtitles";
   importExternalSubs.classList.add("select-option");
@@ -642,20 +634,6 @@ function createFinishedDownloadsContextMenu(totalSizeElement,MediaInfo) {
   const selectOption = document.createElement("div");
   selectOption.textContent = "Select Downloads";
   selectOption.classList.add("select-option");
-
-  [playWithExternalPlayerOption, playWithInternalPlayerOption].forEach((option,index) => {
-    option.addEventListener("click", (event) => {
-      event.stopPropagation();
-      let episodeInfo = {
-        "seasonNumber": MediaInfo.seasonNumber, 
-        "episodeNumber": MediaInfo.episodeNumber
-      };
-      openMediaVideo({
-        ...MediaInfo,
-        playerType: (index === 0) ? "external" : "internal"
-      });
-    });
-  });
 
   importExternalSubs.addEventListener("click", async (event) => {
     event.stopPropagation();
@@ -695,8 +673,6 @@ function createFinishedDownloadsContextMenu(totalSizeElement,MediaInfo) {
     if(el) startSelectionWith(el);
   });
 
-  // menuDiv.appendChild(playWithExternalPlayerOption);
-  // menuDiv.appendChild(playWithInternalPlayerOption);
   menuDiv.appendChild(importExternalSubs);
   menuDiv.appendChild(changeDownloadPath);
   menuDiv.appendChild(selectOption);
