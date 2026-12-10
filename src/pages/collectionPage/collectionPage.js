@@ -156,8 +156,15 @@ function renderCollectionMeta(CollectionData) {
   if(averageRating) collectionMetaEl.appendChild(createMetaChip(averageRating.toFixed(1), true));
 }
 
+function getReleaseTime(part) {
+  const time = Date.parse(part?.["release_date"]);
+  return Number.isFinite(time) ? time : Infinity;
+}
+
 function renderCollectionParts(CollectionData, LibraryInformation) {
-  const parts = Array.isArray(CollectionData?.["parts"]) ? CollectionData["parts"] : [];
+  const parts = Array.isArray(CollectionData?.["parts"]) ? [...CollectionData["parts"]] : [];
+
+  parts.sort((a, b) => getReleaseTime(a) - getReleaseTime(b));
 
   collectionGridCountEl.textContent = parts.length ? parts.length : "";
 
