@@ -167,13 +167,12 @@ class MpvPlayerManager {
   cleanup({ showWindow = true } = {}) {
     this.#nextEpisodeManager.reset();
     if (this.#streamClient) this.#streamClient.destroy();
-    if (this.#mpv) this.#mpv.kill();
-    if (showWindow) this.#restoreWindowOnce();
     if (this.#worker && this.#worker.threadId !== -1) {
       this.#ipc?.call("shutdown").catch(() => {});
       this.#worker = null;
       this.#ipc = null;
     }
+    if (showWindow) this.#restoreWindowOnce();
   }
 
   async #getWindowConfigs() {
