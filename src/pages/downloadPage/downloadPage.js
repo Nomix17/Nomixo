@@ -2378,7 +2378,6 @@ function setSelectMode(active) {
   selectBar.inert = !active;
   selectModeBtn.textContent = active ? "Cancel" : "Select";
   selectModeBtn.setAttribute("aria-pressed", String(active));
-  dontGoBack = active;
   if(active) {
     setCategorieCollapsed(doneDownloadsDiv, false);
     document.dispatchEvent(new MouseEvent("click"));
@@ -2659,6 +2658,7 @@ document.addEventListener("keydown", (e) => {
   const inField = e.target.matches?.("input, textarea");
   if(e.key === "Escape") {
     if(inField || document.querySelector(".overlay.active")) return;
+    e.stopPropagation();
     setSelectMode(false);
   } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !inField) {
     e.preventDefault();
