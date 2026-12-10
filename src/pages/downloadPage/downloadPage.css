@@ -1497,6 +1497,12 @@
   background-color: rgba(255, 255, 255, 0.2);
 }
 
+#download-done-div .download-media.holding,
+#download-done-div .series-group-header.holding {
+  box-shadow: 0 0 0 2px rgba(var(--accent-color)), 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 0.35s ease;
+}
+
 #select-bar {
   position: fixed;
   left: 50%;

@@ -639,6 +639,10 @@ function createFinishedDownloadsContextMenu(totalSizeElement,MediaInfo) {
   updateSubtitlesOption.textContent = "Update Subtitles";
   updateSubtitlesOption.classList.add("select-option");
 
+  const selectOption = document.createElement("div");
+  selectOption.textContent = "Select Downloads";
+  selectOption.classList.add("select-option");
+
   [playWithExternalPlayerOption, playWithInternalPlayerOption].forEach((option,index) => {
     option.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -684,10 +688,18 @@ function createFinishedDownloadsContextMenu(totalSizeElement,MediaInfo) {
     updateSubtitlesForMedia(MediaInfo, totalSizeElement);
   });
 
+  selectOption.addEventListener("click", (e) => {
+    e.stopPropagation();
+    hideContextMenu(menuDiv);
+    const el = document.getElementById(MediaInfo.torrentId);
+    if(el) startSelectionWith(el);
+  });
+
   // menuDiv.appendChild(playWithExternalPlayerOption);
   // menuDiv.appendChild(playWithInternalPlayerOption);
   menuDiv.appendChild(importExternalSubs);
   menuDiv.appendChild(changeDownloadPath);
+  menuDiv.appendChild(selectOption);
   menuDiv.appendChild(updatePosterOption);
   menuDiv.appendChild(updateSubtitlesOption);
 
@@ -2537,6 +2549,7 @@ selectDeleteBtn.addEventListener("click", async () => {
   );
 });
 
+selectModeBtn.title = "Select items (or press and hold an item)";
 selectModeBtn.addEventListener("click", () => {
   if(selectModeBtn.classList.contains("disabled")) return;
   setSelectMode(!selectModeActive);
@@ -2548,6 +2561,76 @@ selectAllBtn.addEventListener("click", () => {
   visible.forEach(el => setSelected(el.id, !allOn));
   refreshSelectionUI();
 });
+
+function startSelectionWith(target) {
+  setSelectMode(true);
+  if(target.classList.contains("series-group-header")) {
+    toggleGroupSelected(target.closest(".series-group"));
+  } else {
+    setSelected(target.id, true);
+    refreshSelectionUI();
+  }
+}
+
+const HOLD_TO_SELECT_MS = 500;
+const HOLD_MOVE_TOLERANCE = 8;
+const HOLD_FEEDBACK_DELAY_MS = 150;
+let holdTimer = null;
+let holdFeedbackTimer = null;
+let holdTarget = null;
+let holdStart = null;
+let holdFired = false;
+
+function cancelHold() {
+  clearTimeout(holdTimer);
+  clearTimeout(holdFeedbackTimer);
+  holdTimer = null;
+  holdFeedbackTimer = null;
+  holdTarget?.classList.remove("holding");
+  holdTarget = null;
+}
+
+(() => {
+  const container = doneDownloadsDiv.querySelector(".movieContainer");
+
+  container.addEventListener("pointerdown", (e) => {
+    if(selectModeActive || e.button !== 0) return;
+    if(e.target.closest("button, a, input, .select-dropdown")) return;
+    const target = e.target.closest(".series-group-header, .download-media");
+    if(!target || target.classList.contains("unavailable")) return;
+
+    cancelHold();
+    holdTarget = target;
+    holdStart = { x: e.clientX, y: e.clientY };
+    holdFeedbackTimer = setTimeout(() => target.classList.add("holding"), HOLD_FEEDBACK_DELAY_MS);
+    holdTimer = setTimeout(() => {
+      const t = holdTarget;
+      cancelHold();
+      if(!t || !t.isConnected) return;
+      holdFired = true;
+      startSelectionWith(t);
+    }, HOLD_TO_SELECT_MS);
+  });
+
+  container.addEventListener("pointermove", (e) => {
+    if(!holdTimer) return;
+    if(Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > HOLD_MOVE_TOLERANCE) cancelHold();
+  });
+
+  ["pointerup", "pointercancel", "pointerleave", "dragstart", "contextmenu"].forEach(type =>
+    container.addEventListener(type, () => {
+      cancelHold();
+      if(holdFired) setTimeout(() => { holdFired = false; }, 0);
+    })
+  );
+
+  container.addEventListener("click", (e) => {
+    if(!holdFired) return;
+    holdFired = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+})();
 
 doneDownloadsDiv.querySelector(".movieContainer").addEventListener("click", (e) => {
   if(!selectModeActive) return;
