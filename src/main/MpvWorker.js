@@ -346,6 +346,8 @@ async function runMpvProcess(videoFullPath, subsPaths, onClose, onError) {
     .filter(([, value]) => value != null)
     .map(([key, value]) => `--${key}=${value}`);
 
+  optionArgs.push(`--include=${path.join(mpvConfigDirectory, "subtitles.conf")}`);
+
   const childProcessArguments = [
     videoFullPath,
     ...optionArgs,

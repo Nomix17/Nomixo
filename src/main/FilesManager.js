@@ -26,8 +26,8 @@ export class Paths {
 
   static mpvConfigDirectory = path.join(Paths.__configs, "mpvConfigs");
   static mpvScriptsDirectory = path.join(Paths.mpvConfigDirectory, "scripts");
-  static mpvScriptsVersion = path.join(Paths.mpvScriptsDirectory, "mpv_scripts_version");
-  static SubConfigFile = path.join(Paths.mpvConfigDirectory, "mpv.conf");
+  static mpvScriptsVersion = path.join(Paths.mpvConfigDirectory, "mpv_scripts_version");
+  static SubConfigFile = path.join(Paths.mpvConfigDirectory, "subtitles.conf");
 
   static defaultDownloadPath = Paths.__downloads;
   static videoCachePath = path.join(Paths.__cache, "video_cache");
@@ -88,20 +88,27 @@ export class FilesManager {
     return true;
   }
 
+  static readFileIfExists(filePath) {
+    try {
+      return fs.readFileSync(filePath, "utf-8");
+    } catch {
+      return null;
+    }
+  }
+
   static copyDefaultDirs() {
-    if (!fs.existsSync(Paths.mpvConfigDirectory)) {
+    const firstRun = !fs.existsSync(Paths.mpvConfigDirectory);
+    if (firstRun || this.mpvScriptsVersionMissmatch()) {
+      log.info("Mpv configs aren't up to date, copying updated files");
+      const subConfContent = this.readFileIfExists(Paths.SubConfigFile);
+
       fs.cpSync(
         path.join(Paths.__assets, 'mpvConfigs'),
-        Paths.mpvConfigDirectory, { recursive: true }
+        Paths.mpvConfigDirectory, { recursive: true, force: true }
       );
-    }
 
-    if(this.mpvScriptsVersionMissmatch()) {
-      log.info("Mpv scripts aren't up to date, copying updated files")
-      fs.cpSync(
-        path.join(Paths.__assets, 'mpvConfigs/scripts'),
-        Paths.mpvScriptsDirectory, { recursive: true, force: true }
-      )
+      if (subConfContent !== null)
+        fs.writeFileSync(Paths.SubConfigFile, subConfContent);
 
       fs.writeFileSync(Paths.mpvScriptsVersion, app.getVersion());
     }
