@@ -502,7 +502,7 @@ async function insertMediaGeneraleInformation(mediaBasicInfo) {
     mediaRatingElement.classList.add("hidden");
     imdbLogoElement.classList.add("hidden");
   }
-  if(trailerKey == null || trailerKey.trim == "") {
+  if(trailerKey == null || trailerKey.trim() === "") {
     mediaTrailerElement.classList.add("hidden");
   }
   if(!Summary || Summary.trim() === ""){
@@ -533,7 +533,7 @@ async function addImdbRatingEventListener() {
 async function addTrailerEventListener() {
   const trailerKey = await trailerPromise;
   const trailerDiv = document.getElementById("movie-trailer-div");
-  if(trailerKey == null || trailerKey.trim == "")
+  if(trailerKey == null || trailerKey.trim() === "")
     return;
   trailerDiv.addEventListener("click", async() => {
     const trailerLink = `https://www.youtube.com/watch?v=${trailerKey}`;
