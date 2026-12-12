@@ -2158,7 +2158,7 @@ function openUpdateSection() {
     });
   } else {
     sessionStorage.setItem("scroll_to_update_section", true);
-    OpenSettingsPage();
+    openSettingsPage();
   }
 }
 
