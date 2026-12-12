@@ -343,10 +343,15 @@ ipcMain.handle("validate-wyzie-api-key", async (event, inputedApiKey) => {
 });
 
 ipcMain.handle("save-api-key", async (event, apiKeys) => {
-  config.setTMDBKey(apiKeys["TMDB_API_KEY"]);
-  config.setWyzieKey(apiKeys["Wyzie_API_KEY"]);
+  const cleanKeys = {
+    ...apiKeys,
+    TMDB_API_KEY: apiKeys?.["TMDB_API_KEY"] ?? "",
+    Wyzie_API_KEY: apiKeys?.["Wyzie_API_KEY"] ?? "",
+  };
+  config.setTMDBKey(cleanKeys["TMDB_API_KEY"]);
+  config.setWyzieKey(cleanKeys["Wyzie_API_KEY"]);
   try {
-    await FilesManager.writeAPIKEYIntoEnvFile(apiKeys);
+    await FilesManager.writeAPIKEYIntoEnvFile(cleanKeys);
   } catch (err) {
     log.formattedError("Failed to save API keys:", err);
     return false;
