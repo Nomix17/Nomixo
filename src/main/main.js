@@ -535,7 +535,7 @@ ipcMain.handle("import-library", async (event, merge) => {
     if(canceled) return false;
     let LibraryInfo = [];
     if(merge) {
-      LibraryInfo = await loadLibraryStorage()?.media ?? [];
+      LibraryInfo = (await loadLibraryStorage())?.media ?? [];
     }
 
     const data = await readFile(filePaths[0], 'utf8');
