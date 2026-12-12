@@ -11,7 +11,7 @@ let searchKeyword = params.get("search");
 
 document.title = `${searchKeyword?.trim()} - Nomixo`;
 searchInput.value = searchKeyword;
-let searchQuery = searchKeyword.replaceAll(" ","%20");
+let searchQuery = encodeURIComponent(searchKeyword);
 let LibraryInformation;
 
 async function loadData(){
@@ -21,7 +21,7 @@ async function loadData(){
 }
 
 function loadSearchInformation(apiKey) {
-  const searchByImdbIdQuery = `https://api.themoviedb.org/3/find/${searchKeyword}?api_key=${apiKey}&external_source=imdb_id`;
+  const searchByImdbIdQuery = `https://api.themoviedb.org/3/find/${searchQuery}?api_key=${apiKey}&external_source=imdb_id`;
   const searchByQuery = `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${searchQuery}`;
 
   Promise.allSettled([
