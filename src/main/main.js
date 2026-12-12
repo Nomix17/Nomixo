@@ -548,7 +548,6 @@ ipcMain.handle("import-library", async (event, merge) => {
     const newLibrary = JSON.parse(data);
 
     if(newLibrary?.media == null) throw new Error("Failed to recognise file format");
-    LibraryInfo = [...LibraryInfo, ...newLibrary?.media];
 
     const libraryMap = new Map(
       LibraryInfo.map(oldEl => [`${oldEl.MediaId}_${oldEl.MediaType}`, oldEl])
