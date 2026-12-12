@@ -281,8 +281,9 @@ ipcMain.handle("open-file-filesystem-browser", async (event, currentPath) => {
     properties: ["openFile"],
     defaultPath: currentPath || lastOpenedDir || app.getPath("home"),
   });
+  if (canceled || !filePaths.length) return null;
   lastOpenedDir = path.dirname(filePaths[0]);
-  return canceled ? null : filePaths[0];
+  return filePaths[0];
 });
 
 ipcMain.handle("import-external-subs", async (event, mediaInfo) => {
