@@ -191,6 +191,11 @@ async function makeSurePosterIsLoaded(libraryEntryPoint,PosterDiv,PosterElement)
 
   } else {
     if(await isDownloadDirMissing(libraryEntryPoint)) return;
+    if(libraryEntryPoint.posterUrl == null) {
+      PosterDiv.classList.remove("flashing-Div");
+      loadImageWithAnimation(PosterDiv, PosterElement, undefined, "PosterNotFound");
+      return;
+    }
     PosterDiv.classList.add("flashing-Div");
     let responce = await window.electronAPI.downloadImage(libraryEntryPoint.downloadPath, libraryEntryPoint.posterUrl);
 
