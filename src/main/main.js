@@ -810,6 +810,10 @@ ipcMain.handle("clear-app-cache", async () => {
     await Promise.allSettled(Paths.cacheFiles.map(path => {
       if(path) return rm(path, { recursive: true, force: true });
     }));
+    await Promise.allSettled(
+      [Paths.videoCachePath, Paths.imageCachePath, Paths.postersDirPath]
+        .map(dir => mkdir(dir, { recursive: true }))
+    );
     return { success: true };
   } catch(err) {
     log.formattedError("Failed to clear cache:", err);
@@ -824,7 +828,7 @@ ipcMain.handle("get-cache-size", async () => {
   const [httpCache, videoCache, codeCache, gpuCache, serviceWorker, indexedDB, localStorage] =
     await Promise.all([
       ses.getCacheSize(),
-      Paths.videoCacheDir ? getDirSize(Paths.videoCacheDir) : 0,
+      Paths.videoCachePath ? getDirSize(Paths.videoCachePath) : 0,
       getDirSize(path.join(userData, "Code Cache")),
       getDirSize(path.join(userData, "GPUCache")),
       getDirSize(path.join(userData, "Service Worker")),
