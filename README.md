@@ -8,19 +8,22 @@
 
 </div>
 
+
 ## Overview
 
-Nomixo is an Electron app that lets you search, browse, and stream movies and TV shows from your desktop. It pulls metadata from **TMDB**, fetches torrent streams via **Torrentio**, and plays back through **MPV**. No account, no subscription, just a free TMDB API key.
+Nomixo is a free, open-source desktop app for finding, streaming and downloading movies and TV shows. It pulls metadata from **TMDB**, finds streams through **Torrentio**, buffers them with **WebTorrent**, and plays them in **MPV**. No account, no subscription, just a free TMDB API key.
+
+Everything runs on your computer. There is no Nomixo server, no analytics and no tracking (see the [Privacy Policy](https://nomix17.github.io/Nomixo/privacy.html)).
 
 
 ## Features
 
-- **Browse & search** — Home page with popular content, real-time search across movies, shows, and anime, and a Discovery page by genre
-- **Streaming** — Torrent-based via WebTorrent, played through MPV with hardware acceleration
-- **Downloads** — Full queue with pause, resume, cancel, and reorder support
-- **Library & history** — Save favorites, track watch progress, and resume where you left off
-- **Subtitles** — Auto-download via Wyzie, or load local `.srt`/`.vtt` files. Configurable font, size, color, and opacity
-- **Theming** — Fully customizable colors and appearance via Settings
+- **Browse & search**: popular and trending content, search across movies, shows and people (IMDb IDs work too), and discovery by genre
+- **Streaming**: Torrentio sources played through WebTorrent and MPV with hardware decoding, with resume and a Next Episode button
+- **Downloads**: a queue you can pause, resume and reorder, and bulk TV downloads that pick a good release for each episode (or let you choose)
+- **Library & history**: Watch Later, Currently Watching and Watched lists, a random picker, and JSON export / import
+- **Subtitles**: automatic download via Wyzie, or load local `.srt` / `.vtt` files, with configurable font, size and color
+- **Theming**: 11 built-in themes and a custom theme editor
 
 
 ## Screenshots
@@ -30,6 +33,9 @@ Nomixo is an Electron app that lets you search, browse, and stream movies and TV
   <hr style="border: 0; border-top: 2px solid rgba(255,255,255,0.2); margin: 30px auto; width: 80%;">
 
   <img src="./docs/Screenshots/media_details.png" alt="Media Detail" width="90%"/>
+  <hr style="border: 0; border-top: 2px solid rgba(255,255,255,0.2); margin: 30px auto; width: 80%;">
+
+  <img src="./docs/Screenshots/collection.png" alt="Collection" width="90%"/>
   <hr style="border: 0; border-top: 2px solid rgba(255,255,255,0.2); margin: 30px auto; width: 80%;">
 
   <img src="./docs/Screenshots/download_page.png" alt="Download Manager" width="90%"/>
@@ -43,21 +49,61 @@ Nomixo is an Electron app that lets you search, browse, and stream movies and TV
 
 | Dependency | Notes |
 |---|---|
-| [MPV Player](https://mpv.io/installation/) | Required for all playback |
-| [TMDB API Key](https://developer.themoviedb.org/docs/getting-started) | Free, needed on first launch |
+| [MPV Player](https://mpv.io/installation/) | Required for all playback. Bundled on Windows |
+| [TMDB API Key](https://developer.themoviedb.org/docs/getting-started) | Free, asked for on first launch |
 | [Wyzie API Key](https://sub.wyzie.io/redeem) *(optional)* | For automatic subtitle search |
 | [Node.js](https://nodejs.org/) v18+ | Only needed if running from source |
 
 
 ## Download
 
-Pre-built installers are on the [**Releases page**](https://github.com/Nomix17/Nomixo/releases). Available for:
+Pre-built installers are on the [**Releases page**](https://github.com/Nomix17/Nomixo/releases):
 
-- **Windows** — installer + portable `.zip`, **with MPV bundled in**, no separate install needed
-- **Linux** — `.deb`, `.rpm`, `.tar.gz`, `.AppImage`
-- **macOS** — `.dmg`
+| Platform | Packages |
+|---|---|
+| **Windows** | Installer and portable `.zip`, **MPV bundled**, nothing else to install |
+| **Linux** | `.deb`, `.rpm`, `.tar.gz`, `.AppImage` |
+| **macOS** | `.dmg` |
 
-> ‼️ **MPV must be installed separately on Linux and macOS** (and when running from source). See [mpv.io/installation](https://mpv.io/installation/).
+> ‼️ **Install MPV yourself on Linux and macOS** (and when running from source). See [mpv.io/installation](https://mpv.io/installation/). If Nomixo can't find it, set the path under **Settings → Video Player**.
+
+Nomixo checks for updates on launch and installs them from **Settings → About**.
+
+
+## First Launch
+
+1. Open Nomixo and paste your **TMDB API key**. It is validated before you continue.
+2. Optionally add a **Wyzie API key** for automatic subtitles, or skip this step.
+3. Search for something and press play.
+
+You can change both keys later in **Settings → API Keys**.
+
+
+## Keyboard shortcuts
+
+**In the app**
+
+| Key | Action |
+|---|---|
+| `/` or `Ctrl`+`K` | Focus search |
+| Arrow keys | Move between posters and the sidebar |
+| `Enter` | Open the focused item |
+| `Esc` | Go back, or close the open dialog |
+
+**In MPV**
+
+| Key | Action |
+|---|---|
+| `Space` | Play / pause |
+| `F` or double-click | Fullscreen |
+| `←` `→` or `H` `L` | Seek 5 seconds |
+| `↑` `↓` or `K` `J` | Volume |
+| `M` | Mute |
+| `V` | Show / hide subtitles |
+| `Shift`+`J` | Cycle subtitle track |
+| `Shift`+`A` | Cycle audio track |
+| `N` / `B` | Next / previous chapter |
+| `Q` or `Esc` | Close the player |
 
 
 ## Running from Source
@@ -69,15 +115,45 @@ npm install
 npm run dev
 ```
 
-To build a distributable: `npm run build`, output goes to `dist/`.
+Useful flags (pass them after `--`, for example `npm run dev -- --log-mpv`):
+
+| Flag | Effect |
+|---|---|
+| `--log-mpv` | Print MPV's output to the terminal |
+| `--dev-mode` | Keep DevTools and browser shortcuts enabled in a packaged build |
+
+To build installers for your platform: `npm run build`. The output goes to `dist/`. Windows builds expect an MPV binary in `mpvBinary/`.
 
 
-## How Streaming Works
+## How It Works
 
-Nomixo fetches a magnet link from Torrentio, buffers it with WebTorrent, serves it locally over HTTP, and launches MPV pointed at that stream. The app window hides while MPV is in focus and reappears on exit. Playback position is saved automatically.
+1. **Metadata:** TMDB provides titles, artwork, cast and episode lists.
+2. **Sources:** Torrentio returns the available torrents for a title or episode, and you pick one.
+3. **Streaming:** WebTorrent downloads the file you picked and serves it on a local HTTP port. MPV is launched against that address.
+4. **Playback:** MPV runs with the bundled ModernZ controller. The Nomixo window hides while it plays and returns when you close it.
+5. **Progress:** your position is saved when playback ends, so you can resume later.
+
+Downloads use the same engine, but save the file to disk and stop sharing once it finishes.
 
 
+## Legal
 
-## Data & Config
+Nomixo does not host, store or distribute any media. It is a client that connects to third-party services, and you are responsible for what you watch and download and for following the laws that apply to you. Streaming and downloading use peer-to-peer technology, which can make your IP address visible to other participants.
 
-Everything lives in Electron's `userData` directory: `settings.json`, `library.json`, `downloads.json`, `Theme.css`, and `mpv/mpv.conf`. API keys are stored in `.env`. Poster cache and streaming cache are in `posters/` and `video_cache/`.
+See the [Privacy Policy](https://nomix17.github.io/Nomixo/privacy.html) and [Terms of Service](https://nomix17.github.io/Nomixo/terms.html).
+
+
+## Credits
+
+- [TMDB](https://www.themoviedb.org/): *This product uses the TMDB API but is not endorsed or certified by TMDB.*
+- [Torrentio](https://torrentio.strem.fun/) for stream sources
+- [Wyzie](https://sub.wyzie.io/) for subtitles
+- [WebTorrent](https://webtorrent.io/) for torrent streaming
+- [MPV](https://mpv.io/) for playback
+- [ModernZ](https://github.com/Samillion/ModernZ) for the on-screen controller (derived from mpv's `osc.lua`, LGPL-2.1)
+- [Electron](https://www.electronjs.org/)
+
+
+## License
+
+Nomixo is released under the [GPL-3.0](./LICENSE) license.
