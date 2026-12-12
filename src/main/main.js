@@ -628,7 +628,7 @@ ipcMain.handle("change-download-path", async (event, mediaInfo, destinationPath)
     return { success: false, error: err.message };
   }
 
-  if (!pathExists(safeDestinationPath)) {
+  if (!(await pathExists(safeDestinationPath))) {
     return {
       success: false,
       error: `Destination path does not exist: ${safeDestinationPath}`
