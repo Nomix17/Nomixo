@@ -1216,7 +1216,9 @@ async function DownloadTorrent(DownloadTargetInfo, hasToDownloadSubs) {
   const apiKey = await apiKeyPromise;
   const userDownloadPath = document.getElementById("downloadPath")?.value;
   const posterPath = await getPosterPath(DownloadTargetInfo.IMDB_ID, apiKey);
-  DownloadTargetInfo["posterUrl"] = `https://image.tmdb.org/t/p/w500${posterPath}`;
+  DownloadTargetInfo["posterUrl"] = posterPath
+    ? `https://image.tmdb.org/t/p/w500${posterPath}`
+    : null;
   DownloadTargetInfo["bgImageUrl"] = backgroundImage;
   DownloadTargetInfo["userDownloadPath"] = userDownloadPath;
   window.electronAPI.downloadTorrent([DownloadTargetInfo], hasToDownloadSubs);
