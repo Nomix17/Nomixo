@@ -148,9 +148,12 @@ export class SubDownloadManager {
   }
 
   static async fetchSubtitlesInfo(mediaInfo = {}, signal, torrentId) {
+    const wyzieKey = config.getWyzieKey();
+    if (!wyzieKey) return [];
+
     this.#progress(torrentId, "Fetching subtitles info...");
 
-    const params = new URLSearchParams({ id: mediaInfo.IMDB_ID, key: config.getWyzieKey() });
+    const params = new URLSearchParams({ id: mediaInfo.IMDB_ID, key: wyzieKey });
 
     const episode = await this.#resolveEpisode(mediaInfo, signal);
     if (episode) {
@@ -250,6 +253,8 @@ export class SubDownloadManager {
     this.activeDownloads.set(torrentId, abortController);
 
     try {
+      if (!config.getWyzieKey()) return this.#fail(torrentId, "No Wyzie API key set, add one in settings to download subtitles");
+
       const subsDownloadDir = join(torrentDownloadDir, `SUBS_${torrentId}`);
       await mkdir(subsDownloadDir, { recursive: true });
 
