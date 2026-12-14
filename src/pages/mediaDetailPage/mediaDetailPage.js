@@ -68,6 +68,7 @@ if(MediaType === "movie") torrentSidePanel.classList.add("visible-block");
 
 const MAX_NUMBER_OF_DIRECTORS = 5;
 const MAX_NUMBER_OF_CAST_MEMBERS = null; //12;
+const MAX_MORE_LIKE_THIS = 15;
 
 const seasonsDivArray = [];
 const seasonsEpisodesData = {};
@@ -103,7 +104,7 @@ async function fetchTMDBJson(url) {
 async function loadMovieInformation() {
   try {
     const apiKey = await apiKeyPromise;
-    const url = `https://api.themoviedb.org/3/${MediaType}/${MediaId}?api_key=${apiKey}`;
+    const url = `https://api.themoviedb.org/3/${MediaType}/${MediaId}?api_key=${apiKey}&append_to_response=recommendations,similar`;
     const mediaInfo = await fetchTMDBJson(url);
     await renderMediaPage(mediaInfo);
     if(MediaType === "movie") {
@@ -387,6 +388,7 @@ async function renderMediaPage(data) {
   await insertMediaGeneraleInformation(mediaGeneraleInfo);
   insertGenresOfMedia(Genres);
   insertCollectionOfMedia(Collection);
+  insertMoreLikeThis(data);
 
   if(Duration === "TV Show") torrentResultsList.classList.add("hidden");
   else episodeResultsList.classList.add("hidden");
@@ -601,6 +603,60 @@ function insertGenresOfMedia(Genres){
     newGenreElement.classList.add("btn-MovieDetailsButtons");
     newGenreElement.innerText = genre.name;
     DivGenresContainer.append(newGenreElement);
+  }
+}
+
+async function insertMoreLikeThis(data) {
+  try {
+    const section = document.getElementById("div-moreLikeThis");
+    const row = document.getElementById("div-moreLikeThisRow");
+
+    const usable = (list) => (list?.results ?? [])
+      .filter(item => item?.poster_path && Number(item.id) !== Number(MediaId));
+
+    let suggestions = usable(data?.recommendations);
+    if (!suggestions.length) suggestions = usable(data?.similar);
+    suggestions = suggestions.slice(0, MAX_MORE_LIKE_THIS);
+    if (!suggestions.length) return;
+
+    const toggleBtn = document.getElementById("btn-moreLikeThis");
+    let rendered = false;
+
+    const setOpen = async (opening, { scrollIntoView = false } = {}) => {
+      toggleBtn.setAttribute("aria-expanded", String(opening));
+      row.classList.toggle("hidden", !opening);
+
+      if (opening && !rendered) {
+        rendered = true;
+        const libraryInfo = await loadLibraryInfo();
+        insertMediaElements(suggestions, row, MediaType, libraryInfo);
+      }
+
+      if (opening && scrollIntoView) {
+        requestAnimationFrame(() => {
+          section.scrollIntoView({ behavior: "smooth", block: "end" });
+        });
+      }
+    };
+
+    toggleBtn.addEventListener("click", async () => {
+      const opening = toggleBtn.getAttribute("aria-expanded") !== "true";
+      setOpen(opening, { scrollIntoView: true });
+      try {
+        const Settings = await window.electronAPI.loadSettings();
+        Settings["moreLikeThisOpen"] = opening;
+        window.electronAPI.applySettings(Settings);
+      } catch(err) {
+        console.error(err);
+      }
+    });
+
+    section.classList.remove("hidden");
+
+    const Settings = await window.electronAPI.loadSettings();
+    if (Settings?.["moreLikeThisOpen"]) setOpen(true);
+  } catch(err) {
+    console.error(err);
   }
 }
 

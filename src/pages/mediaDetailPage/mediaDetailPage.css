@@ -355,6 +355,52 @@ p{
   background-color:rgba(0,0,0,0);
 }
 
+#div-moreLikeThis {
+  max-width: 100%;
+  scroll-margin-bottom: 36px;
+  padding-bottom: 18px;
+  background-color: rgba(255,255,255,0%);
+}
+#btn-moreLikeThis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#btn-moreLikeThis h2 {
+  margin: 0;
+  cursor: pointer;
+}
+#btn-moreLikeThis svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  opacity: 0.75;
+  transition: transform 0.2s ease;
+}
+#btn-moreLikeThis:hover svg { opacity: 1; }
+#btn-moreLikeThis[aria-expanded="true"] svg { transform: rotate(90deg); }
+#div-moreLikeThisRow {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 2px 12px;
+  scrollbar-width: thin;
+}
+#div-moreLikeThisRow .div-MovieElement {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
 #movie-rating-div{
   display: inline-flex;
   justify-content:center;
