@@ -124,9 +124,11 @@ async function insertPersonFamousWorkIntoSuggestionDiv(credits, libraryInfo) {
   insertMediaElements(GeneraleWorkData, MediaSuggestions, undefined, libraryInfo);
 }
 
-function loadCachedMediaData(cachedData) {
+async function loadCachedMediaData(cachedData) {
   const containersData = cachedData?.containers_data;
   if(containersData){
+    const libraryContent = await loadLibraryInfo();
+
     MediaSuggestions.innerHTML = "";
     const allMediaElements = [];
     const allToggleToLibButtons = [];
@@ -156,11 +158,17 @@ function loadCachedMediaData(cachedData) {
     for(const toggleToLibButton of allToggleToLibButtons) {
       const thisMediaElement = toggleToLibButton?.parentElement;
       if(!thisMediaElement) continue;
-      addToggleToLibButtonEventListener(
-        toggleToLibButton,
-        thisMediaElement.getAttribute("mediaId"),
-        thisMediaElement.getAttribute("mediaType"),
+
+      const mediaId = thisMediaElement.getAttribute("mediaId")
+      const mediaType = thisMediaElement.getAttribute("mediaType")
+      const mediaIsInLibrary = libraryContent.find(entryPoint => 
+        (entryPoint.MediaId.toString() === mediaId) &&
+        (entryPoint.MediaType.toString() === mediaType)
       );
+      addToggleToLibButtonEventListener(toggleToLibButton, mediaId, mediaType);
+
+      if(mediaIsInLibrary != null) setAddToLibraryButtonToPressed(toggleToLibButton);
+      else setAddToLibraryButtonToNormal(toggleToLibButton)
     }
   }
 }
