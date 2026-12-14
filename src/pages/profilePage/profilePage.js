@@ -185,9 +185,10 @@ function loadCachedPersonInfo(cachedMediaInfo) {
 async function loadMedia(apiKey, cachedMediaInfo) {
   if(cachedMediaInfo) {
     console.log("Loading Cached Information");
-    loadCachedMediaData(cachedMediaInfo);
-    loadCachedRightDivScrollValue(cachedMediaInfo);
     loadCachedPersonInfo(cachedMediaInfo);
+    await loadCachedMediaData(cachedMediaInfo);
+    RightmiddleDiv.classList.add("activate");
+    await loadCachedRightDivScrollValue(cachedMediaInfo);
   } else {
     await getPersonInfo(apiKey)
   }
