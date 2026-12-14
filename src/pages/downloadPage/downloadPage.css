@@ -32,6 +32,10 @@
   box-sizing: border-box;
 }
 
+#download-queue-div {
+  overflow-anchor: none;
+}
+
 #btn-loadFromDir {
   position: fixed;
   right: 24px;
