@@ -154,6 +154,30 @@
         </div>
       </div>
     </div>
+
+    <div id="random-overlay" class="random-overlay" role="dialog" aria-modal="true" aria-label="Random pick" tabindex="-1" hidden>
+      <div class="random-stage">
+        <div class="random-reel" id="random-reel">
+          <div class="random-track" id="random-track"></div>
+          <div class="random-marker"></div>
+        </div>
+        <div class="random-result">
+          <p class="random-result-label">Your pick</p>
+          <h2 class="random-result-title" id="random-result-title"></h2>
+          <div class="random-actions">
+            <button type="button" id="random-again-btn" class="choose-random">Spin again</button>
+            <button type="button" id="random-close-btn" class="choose-random">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <template id="random-item-template">
+      <div class="random-item">
+        <img alt="" draggable="false" hidden>
+        <span class="random-item-fallback" hidden></span>
+      </div>
+    </template>
   </body>
 
 </html>

@@ -128,3 +128,19 @@
     animation: none;
   }
 }
+
+#div-SavedMedia.roulette-running .img-MoviePoster {
+  transition: transform 0.18s ease-out, box-shadow 0.25s ease-out, border-color 0.25s ease-out;
+}
+.div-MovieElement.roulette-active .img-MoviePoster {
+  position: relative;
+  z-index: 1;
+  transform: scale(1.06);
+  border-color: rgba(var(--hover-border-color));
+  box-shadow: 0 0 20px rgba(var(--hover-border-color), 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  #div-SavedMedia.roulette-running .img-MoviePoster {
+    transition: none;
+  }
+}

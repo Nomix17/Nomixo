@@ -119,23 +119,28 @@ async function addDropDownsEventListener() {
 }
 
 const RANDOM_PICK = {
-  START_DELAY: 120,
-  DELAY_GROWTH: 1.1,
-  STOP_DELAY: 600,
-  FINAL_DELAY: 1000,
-  SMOOTH_SCROLL_ABOVE: 200,
+  STEPS: 28,
+  DURATION: 4800,
+  LINEAR_MIX: 0.55,
+  MIN_TICK_GAP: 35,
+  SCROLL_TAU: 140,
+  MAX_FRAME_MS: 50,
+  SETTLE_MAX_MS: 1500,
+  DIM_RELEASE_MS: 2500,
   TICK_VOLUME: 0.12,
   CHIME_VOLUME: 0.18,
   MUTE_KEY: "randomPickerMuted",
 };
 
 const randomPicker = {
-  timeout: null,
+  rafId: null,
   chimeTimeout: null,
+  dimTimeout: null,
   rolling: false,
   audioCtx: null,
   lastWinnerId: null,
   muted: false,
+  stopFollowingScroll: null,
 };
 
 function getMediaUniqueId(el) {
@@ -154,14 +159,20 @@ function announceRandomResult(text) {
 }
 
 function clearRandomHighlight() {
-  document
+  clearTimeout(randomPicker.dimTimeout);
+  SavedMedia.classList.remove("roulette-running");
+  SavedMedia
     .querySelectorAll(".div-MovieElement.roulette-active, .div-MovieElement.roulette-chosen")
     .forEach(el => el.classList.remove("roulette-active", "roulette-chosen"));
 }
 
 function cancelRandomPick() {
-  clearTimeout(randomPicker.timeout);
+  cancelAnimationFrame(randomPicker.rafId);
   clearTimeout(randomPicker.chimeTimeout);
+  randomPicker.rafId = null;
+  randomPicker.stopFollowingScroll?.();
+  randomPicker.stopFollowingScroll = null;
+  RightmiddleDiv.style.scrollBehavior = "";
   randomPicker.rolling = false;
   chooseRandomMediaEl.disabled = false;
   clearRandomHighlight();
@@ -225,32 +236,51 @@ function playTick(frequency = 600, duration = 0.05, volume = RANDOM_PICK.TICK_VO
   osc.stop(ctx.currentTime + duration);
 }
 
-function scrollToMedia(el, { smooth = false, force = false } = {}) {
-  if (!force) {
-    const container = RightmiddleDiv.getBoundingClientRect();
-    const rect = el.getBoundingClientRect();
-    if (rect.top >= container.top && rect.bottom <= container.bottom) return;
-  }
-  el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
+function getCenteredScrollTop(el) {
+  const container = RightmiddleDiv;
+  const cRect = container.getBoundingClientRect();
+  const rect = el.getBoundingClientRect();
+  const target =
+    container.scrollTop + (rect.top - cRect.top) + rect.height / 2 - container.clientHeight / 2;
+  const max = container.scrollHeight - container.clientHeight;
+  return Math.max(0, Math.min(target, max));
 }
 
-function finishRandomPick(winnerEl) {
-  clearRandomHighlight();
+function rouletteStepTime(i) {
+  const { STEPS, DURATION, LINEAR_MIX } = RANDOM_PICK;
+  const u = i / STEPS;
+  return DURATION * (LINEAR_MIX * u + (1 - LINEAR_MIX) * u * u * u);
+}
+
+function endRandomPick(winnerEl) {
+  cancelAnimationFrame(randomPicker.rafId);
+  randomPicker.rafId = null;
+  randomPicker.stopFollowingScroll?.();
+  randomPicker.stopFollowingScroll = null;
+  RightmiddleDiv.style.scrollBehavior = "";
+  randomPicker.rolling = false;
+  chooseRandomMediaEl.disabled = false;
+
+  randomPicker.dimTimeout = setTimeout(
+    () => SavedMedia.classList.remove("roulette-running"),
+    RANDOM_PICK.DIM_RELEASE_MS
+  );
+
+  const title = winnerEl.querySelector(".parag-MovieTitle p")?.textContent?.trim();
+  announceRandomResult(title ? `Picked: ${title}` : "Picked a random title");
+}
+
+function markWinner(winnerEl) {
+  SavedMedia.querySelectorAll(".div-MovieElement.roulette-active")
+    .forEach(el => el.classList.remove("roulette-active"));
   winnerEl.classList.add("roulette-chosen");
-  scrollToMedia(winnerEl, { smooth: true, force: true });
+  randomPicker.lastWinnerId = getMediaUniqueId(winnerEl);
 
   playTick(800, 0.15, RANDOM_PICK.CHIME_VOLUME);
   randomPicker.chimeTimeout = setTimeout(
     () => playTick(1200, 0.3, RANDOM_PICK.CHIME_VOLUME),
     120
   );
-
-  randomPicker.lastWinnerId = getMediaUniqueId(winnerEl);
-  randomPicker.rolling = false;
-  chooseRandomMediaEl.disabled = false;
-
-  const title = winnerEl.querySelector(".parag-MovieTitle p")?.textContent?.trim();
-  announceRandomResult(title ? `Picked: ${title}` : "Picked a random title");
 }
 
 function pickRandomMedia() {
@@ -269,62 +299,98 @@ function pickRandomMedia() {
   }
 
   const count = medias.length;
+  const { STEPS } = RANDOM_PICK;
 
   let winner = Math.floor(Math.random() * count);
   if (count > 1 && getMediaUniqueId(medias[winner]) === randomPicker.lastWinnerId) {
     winner = (winner + 1 + Math.floor(Math.random() * (count - 1))) % count;
   }
 
+  SavedMedia.classList.add("roulette-running");
+
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (count === 1 || reduceMotion) {
-    finishRandomPick(medias[winner]);
+    markWinner(medias[winner]);
+    medias[winner].scrollIntoView({ behavior: "auto", block: "center" });
+    endRandomPick(medias[winner]);
     return;
   }
 
-  const delays = [];
-  for (let d = RANDOM_PICK.START_DELAY; d <= RANDOM_PICK.STOP_DELAY; d *= RANDOM_PICK.DELAY_GROWTH) {
-    delays.push(d);
-  }
-  delays.push(RANDOM_PICK.FINAL_DELAY);
+  const startIndex = (((winner - STEPS) % count) + count) % count;
+  const indexAt = (step) => (startIndex + step) % count;
 
-  const totalMoves = delays.length;
-  const laps = winner >= totalMoves ? 0 : Math.ceil((totalMoves - winner) / count);
-  const distance = winner + laps * count;
-  const positionAt = (i) => Math.round((i * distance) / totalMoves) % count;
+  let followScroll = true;
+  const stopFollow = () => { followScroll = false; };
+  RightmiddleDiv.addEventListener("wheel", stopFollow, { passive: true });
+  RightmiddleDiv.addEventListener("touchmove", stopFollow, { passive: true });
+  randomPicker.stopFollowingScroll = () => {
+    RightmiddleDiv.removeEventListener("wheel", stopFollow);
+    RightmiddleDiv.removeEventListener("touchmove", stopFollow);
+  };
+  RightmiddleDiv.style.scrollBehavior = "auto";
+
+  let currentEl = medias[indexAt(0)];
+  let scrollTarget = getCenteredScrollTop(currentEl);
+  RightmiddleDiv.scrollTop = scrollTarget;
+  currentEl.classList.add("roulette-active");
+  playTick(500);
+
   let step = 0;
-  let index = 0;
-  let previous = null;
+  let clock = 0;
+  let lastNow = null;
+  let lastTickClock = 0;
+  let landed = false;
+  let landedAt = 0;
 
-  const highlight = (el, smooth, force = false) => {
-    previous?.classList.remove("roulette-active");
-    el.classList.add("roulette-active");
-    previous = el;
-    scrollToMedia(el, { smooth, force });
-  };
+  const frame = (now) => {
+    const dt = lastNow === null ? 0 : Math.min(now - lastNow, RANDOM_PICK.MAX_FRAME_MS);
+    lastNow = now;
+    clock += dt;
 
-  const tickFrequency = () => 500 + (step / totalMoves) * 400;
+    let dueStep = step;
+    while (dueStep < STEPS && clock >= rouletteStepTime(dueStep + 1)) dueStep++;
 
-  highlight(medias[index], false, true);
-  playTick(tickFrequency());
+    if (dueStep !== step) {
+      step = dueStep;
+      const el = medias[indexAt(step)];
 
-  const advance = () => {
-    const delay = delays[step];
-    randomPicker.timeout = setTimeout(() => {
-      step++;
-      index = positionAt(step);
-
-      if (step === totalMoves) {
-        finishRandomPick(medias[index]);
-        return;
+      if (step === STEPS) {
+        currentEl.classList.remove("roulette-active");
+        currentEl = el;
+        markWinner(el);
+        landed = true;
+        landedAt = clock;
+      } else {
+        currentEl.classList.remove("roulette-active");
+        el.classList.add("roulette-active");
+        currentEl = el;
+        if (clock - lastTickClock >= RANDOM_PICK.MIN_TICK_GAP) {
+          playTick(500 + (step / STEPS) * 400);
+          lastTickClock = clock;
+        }
       }
+      scrollTarget = getCenteredScrollTop(el);
+    }
 
-      highlight(medias[index], delay > RANDOM_PICK.SMOOTH_SCROLL_ABOVE);
-      playTick(tickFrequency());
-      advance();
-    }, delay);
+    let settled = true;
+    if (followScroll) {
+      const diff = scrollTarget - RightmiddleDiv.scrollTop;
+      if (Math.abs(diff) > 0.5) {
+        RightmiddleDiv.scrollTop += diff * (1 - Math.exp(-dt / RANDOM_PICK.SCROLL_TAU));
+        settled = false;
+      } else {
+        RightmiddleDiv.scrollTop = scrollTarget;
+      }
+    }
+
+    if (landed && (settled || clock - landedAt > RANDOM_PICK.SETTLE_MAX_MS)) {
+      endRandomPick(currentEl);
+      return;
+    }
+    randomPicker.rafId = requestAnimationFrame(frame);
   };
 
-  advance();
+  randomPicker.rafId = requestAnimationFrame(frame);
 }
 
 function setupRandomPicker() {
