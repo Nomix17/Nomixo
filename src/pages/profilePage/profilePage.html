@@ -127,6 +127,31 @@
         </div>
       </div>
     </div>
+
+    <div id="photo-album-overlay">
+      <button id="photo-album-close" aria-label="Close">&times;</button>
+      <button id="photo-album-prev" class="photo-album-nav" aria-label="Previous photo">
+        <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div id="photo-album-stage">
+        <img id="photo-album-img" alt="">
+        <div id="photo-album-skeleton" aria-hidden="true"></div>
+        <div id="photo-album-status"></div>
+      </div>
+
+      <button id="photo-album-next" class="photo-album-nav" aria-label="Next photo">
+        <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6"/>
+        </svg>
+      </button>
+      <div id="photo-album-footer">
+        <div id="photo-album-caption"></div>
+        <div id="photo-album-counter"></div>
+      </div>
+    </div>
   </body>
 
 </html>
