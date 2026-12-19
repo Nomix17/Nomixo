@@ -150,10 +150,8 @@ a:hover {
   padding: 46px;
   width: 90%;
   box-sizing: border-box;
-  min-width: 850px;
-  min-height: 500px;
-  max-width: 850px;
-  max-height: 48vh;
+  max-width: 790px;
+  height: min(430px, 80vh);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
   transform: translateY(-20px) scale(0.95);
   transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -166,7 +164,11 @@ a:hover {
 
 #full-bio-pic-wrap {
   position: relative;
-  width: 30%;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 2 / 3;
+  box-sizing: border-box;
+  align-self: flex-start;
   flex-shrink: 0;
   border-radius: 14.72px;
   overflow: hidden;

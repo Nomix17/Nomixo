@@ -1151,10 +1151,6 @@ label {
   border-color: rgba(var(--hover-border-color));
 }
 
-.hovered_torrent {
-  background-color: rgba(255, 255, 255, 10%)
-}
-
 .floatingDiv{
   position: absolute;
   background: rgba(var(--dropdown-background-color));
