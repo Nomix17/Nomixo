@@ -255,8 +255,18 @@ class TorrentDownloadManager {
         torrent.destroy({ destroyStore: false }, (err) => (err ? reject(err) : resolve()));
       });
 
+      const episodeInfo =
+        torrentEntry?.seasonNumber && torrentEntry?.episodeNumber
+          ? ` S${torrentEntry.seasonNumber} E${torrentEntry.episodeNumber}`
+          : '';
+
+      const finalTitle = truncate(
+        torrentEntry?.Title || 'Unknown title',
+        40 - episodeInfo.length
+      ) + episodeInfo;
+
       const body = [
-        truncate(torrentEntry?.Title || 'Unknown title'),
+        finalTitle,
         torrentEntry?.Year,
         torrentEntry?.Quality
       ].filter(Boolean).join(' • ');
