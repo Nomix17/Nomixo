@@ -1195,27 +1195,39 @@ i[data-lucide="expand"] {
   border: 1px solid rgba(var(--accent-color));
   border-radius: 11px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-  max-height: 220px;
-  overflow-y: auto;
+  max-height: min(420px, 60vh);
   z-index: 1000;
   display: none;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.recent-searches-dropdown.has-scrollbar {
+  padding-right: 0;
+}
+
+.recent-searches-dropdown.visible {
+  display: flex;
+}
+
+.search-results {
+  min-height: 0;
+  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--accent-color)) transparent;
 }
 
-.recent-searches-dropdown.visible {
-  display: block;
-}
-
-.recent-searches-dropdown::-webkit-scrollbar {
+.search-results::-webkit-scrollbar {
   width: 6px;
 }
 
-.recent-searches-dropdown::-webkit-scrollbar-track {
+.search-results::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.recent-searches-dropdown::-webkit-scrollbar-thumb {
+.search-results::-webkit-scrollbar-thumb {
   background-color: rgba(var(--accent-color));
   border-radius: 3px;
 }
@@ -1226,6 +1238,7 @@ i[data-lucide="expand"] {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
+  border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
   color: rgb(var(--text-color));
@@ -1269,6 +1282,67 @@ i[data-lucide="expand"] {
   font-size: 12px;
   color: rgba(var(--muted-icon-color));
   margin-right:7%;
+  flex-shrink: 0;
+}
+
+.search-suggestion-item {
+  justify-content: flex-start;
+  gap: 12px;
+  padding-block: 6px;
+}
+
+.search-suggestion-image {
+  width: 36px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.search-suggestion-item .recent-search-query {
+  min-width: 0;
+}
+
+.search-library-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid rgba(var(--accent-color));
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.search-suggestion-status {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: rgba(var(--muted-icon-color));
+}
+
+.search-suggestion-status:empty {
+  display: none;
+}
+
+.search-suggestion-status.loading::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(var(--accent-color));
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: search-spin 0.7s linear infinite;
+}
+
+@keyframes search-spin {
+  to { transform: rotate(360deg); }
+}
+
+.search-suggestion-type {
+  font-size: 12px;
+  color: rgba(var(--muted-icon-color));
+  margin-left: auto;
   flex-shrink: 0;
 }
 

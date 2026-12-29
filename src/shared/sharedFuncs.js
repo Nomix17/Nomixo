@@ -598,7 +598,7 @@ function setupKeyPressesForInputElement(searchInput) {
     const visibleItems = items.filter(item => item.checkVisibility());
     if (visibleItems.length === 0) return -1;
 
-    const currentIndex = visibleItems.indexOf(items[selectedIndex]);
+    const currentIndex = visibleItems.findIndex(item => item.classList.contains('selected'));
     if (currentIndex === -1)
       return items.indexOf(offset > 0 ? visibleItems[0] : visibleItems[visibleItems.length - 1]);
 
@@ -608,12 +608,21 @@ function setupKeyPressesForInputElement(searchInput) {
 
   searchInput.addEventListener('focus', () => {
     selectedIndex = -1;
+    updateSelection(getDropdownItems(), -1);
   });
 
   searchInput.addEventListener('keydown', async (event) => {
     const items = getDropdownItems();
 
     if(event.key === "Enter") {
+      const highlighted = items.find(item => item.classList.contains('selected'));
+      if (highlighted?.classList.contains('search-suggestion-item')) {
+        event.preventDefault();
+        event.stopPropagation();
+        highlighted.click();
+        return;
+      }
+
       await window.electronAPI.addSearchHistoryItem(searchInput.value.trim());
       openSearchPage();
       event.preventDefault();
@@ -643,6 +652,7 @@ function setupKeyPressesForInputElement(searchInput) {
 
   searchInput.addEventListener('input', () => {
     selectedIndex = -1;
+    updateSelection(getDropdownItems(), -1);
     filterDropdown(searchInput.value.trim().toLowerCase());
   });
 }
@@ -654,19 +664,30 @@ function filterDropdown(typedValue) {
   const dropdownItems = dropdown.querySelectorAll('.recent-search-item');
 
   let showDropdown = false;
+  let shownHistory = 0;
   dropdownItems.forEach((item) => {
-    const query = item
-      .querySelector('.recent-search-query')
-      ?.textContent
-      .toLowerCase() ?? '';
+    const queryElement = item.querySelector('.recent-search-query');
+    const query = queryElement?.textContent.toLowerCase() ?? '';
+    const isSuggestion = item.classList.contains('search-suggestion-item');
 
-    const hideItem = typedValue !== '' && !query.includes(typedValue);
+    let hideItem = false;
+    if (!isSuggestion) {
+      hideItem = (typedValue !== '' && !query.includes(typedValue)) || shownHistory >= HISTORY_LIMIT;
+      if (!hideItem) shownHistory++;
+      if (queryElement) highlightMatch(queryElement, typedValue);
+    }
+
     item.classList.toggle('hide', hideItem);
     if (!hideItem) showDropdown = true;
   });
 
-  const shouldBeVisible = dropdownItems.length > 0 && showDropdown;
-  dropdown.classList.toggle('visible', shouldBeVisible);
+  const hasStatus = dropdown.querySelector('.search-suggestion-status')?.textContent !== '';
+  const isFocused = document.activeElement?.id === 'input-searchForMovie';
+  dropdown.classList.toggle('visible', isFocused && (showDropdown || hasStatus));
+
+  // Must run after 'visible' is set: a hidden element measures as 0
+  const results = dropdown.querySelector('.search-results');
+  dropdown.classList.toggle('has-scrollbar', results.scrollHeight > results.clientHeight);
 }
 
 // Arrow keys Navigation
@@ -2007,6 +2028,14 @@ function getItemSize(item) {
   };
 }
 
+const SUGGESTIONS_LIMIT = null;
+const SUGGESTIONS_MIN_CHARS = 2;
+const SUGGESTIONS_DEBOUNCE_MS = 300;
+const SUGGESTIONS_CACHE_SIZE = 50;
+const HISTORY_LIMIT = 4;
+const SUGGESTIONS_CACHE_KEY = 'suggestions_cache';
+let savedLibraryItems = [];
+
 function createSearchHistoryDropDown() {
   const container = document.getElementById('div-input-container');
   const input = document.getElementById('input-searchForMovie');
@@ -2019,18 +2048,222 @@ function createSearchHistoryDropDown() {
   const dropdown = document.createElement('div');
   dropdown.classList.add('recent-searches-dropdown');
   dropdown.id = 'recent-searches-dropdown';
+
+  const historyList = document.createElement('div');
+  historyList.classList.add('search-history-list');
+  const suggestionList = document.createElement('div');
+  suggestionList.classList.add('search-suggestion-list');
+
+  const status = document.createElement('div');
+  status.classList.add('search-suggestion-status');
+
+  const results = document.createElement('div');
+  results.classList.add('search-results');
+  results.append(historyList, suggestionList);
+
+  dropdown.append(results, status);
   container.appendChild(dropdown);
 
+  dropdown.addEventListener('mousedown', (e) => e.preventDefault());
+
+  let debounceTimer;
+  let abortController;
+
+  function scheduleSuggestions() {
+    clearTimeout(debounceTimer);
+    abortController?.abort();
+    results.scrollTop = 0;
+
+    const typedValue = input.value.trim();
+    const cached = getCachedSuggestions(typedValue.toLowerCase());
+
+    if (typedValue.length < SUGGESTIONS_MIN_CHARS) {
+      suggestionList.innerHTML = '';
+      setSuggestionStatus(status, '');
+    } else if (cached) {
+      showSuggestions(dropdown, suggestionList, status, input, cached);
+    } else {
+      setSuggestionStatus(status, 'Searching', true);
+      debounceTimer = setTimeout(() => {
+        abortController = new AbortController();
+        fetchSuggestions(dropdown, suggestionList, status, input, typedValue, abortController.signal);
+      }, SUGGESTIONS_DEBOUNCE_MS);
+    }
+
+    filterDropdown(typedValue.toLowerCase());
+  }
+
   input.addEventListener('focus', async () => {
-    await renderHistory(dropdown, input);
-    if (dropdown.children.length > 0)
-      dropdown.classList.add('visible');
-    filterDropdown(input.value.trim().toLowerCase())
+    const [, library] = await Promise.all([renderHistory(historyList, input), loadLibraryInfo()]);
+    savedLibraryItems = library ?? [];
+    if (document.activeElement !== input) return;
+    filterDropdown(input.value.trim().toLowerCase());
+    scheduleSuggestions();
   });
 
+  input.addEventListener('input', scheduleSuggestions);
+
   input.addEventListener('blur', () => {
+    clearTimeout(debounceTimer);
+    abortController?.abort();
     dropdown.classList.remove('visible');
   });
+}
+
+async function fetchSuggestions(dropdown, suggestionList, status, input, typedValue, signal) {
+  let results;
+  try {
+    const apiKey = await window.electronAPI.getTMDBAPIKEY();
+    const response = await fetch(
+      `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${encodeURIComponent(typedValue)}`,
+      { signal }
+    );
+    if (!response.ok) throw new Error(`TMDB responded with ${response.status}`);
+    results = (await response.json()).results ?? [];
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    console.error('Failed to load search suggestions:', err);
+  }
+
+  if (signal.aborted || document.activeElement !== input) return;
+
+  if (results) {
+    cacheSuggestions(typedValue.toLowerCase(), results);
+    showSuggestions(dropdown, suggestionList, status, input, results);
+  } else {
+    suggestionList.innerHTML = '';
+    setSuggestionStatus(status, 'Couldn’t load suggestions');
+  }
+
+  filterDropdown(input.value.trim().toLowerCase());
+}
+
+function readSuggestionsCache() {
+  try {
+    return new Map(JSON.parse(sessionStorage.getItem(SUGGESTIONS_CACHE_KEY)) ?? []);
+  } catch {
+    return new Map();
+  }
+}
+
+function getCachedSuggestions(query) {
+  return readSuggestionsCache().get(query);
+}
+
+function cacheSuggestions(query, results) {
+  const cache = readSuggestionsCache();
+  cache.set(query, results);
+
+  if (cache.size > SUGGESTIONS_CACHE_SIZE) {
+    const oldestQuery = cache.keys().next().value;
+    cache.delete(oldestQuery);
+  }
+
+  try {
+    sessionStorage.setItem(SUGGESTIONS_CACHE_KEY, JSON.stringify([...cache]));
+  } catch (err) {
+    console.error('Failed to cache search suggestions:', err);
+  }
+}
+
+function showSuggestions(dropdown, suggestionList, status, input, results) {
+  const typedValue = input.value.trim();
+  suggestionList.innerHTML = '';
+
+  for (const result of [...results].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))) {
+    if (SUGGESTIONS_LIMIT != null && suggestionList.children.length >= SUGGESTIONS_LIMIT) break;
+
+    const name = (result.title || result.name || '').trim();
+    if (!name || !['movie', 'tv', 'person'].includes(result.media_type)) continue;
+
+    const item = createSuggestionItem(dropdown, input, name, result);
+    highlightMatch(item.querySelector('.recent-search-query'), typedValue.toLowerCase());
+    suggestionList.appendChild(item);
+  }
+
+  setSuggestionStatus(status, suggestionList.children.length ? '' : 'No matches');
+}
+
+function setSuggestionStatus(status, message, isLoading = false) {
+  status.textContent = message;
+  status.classList.toggle('loading', isLoading);
+}
+
+function highlightMatch(element, typedValue) {
+  const text = element.textContent;
+  const start = typedValue ? text.toLowerCase().indexOf(typedValue) : -1;
+  if (start === -1) {
+    element.textContent = text;
+    return;
+  }
+
+  const match = document.createElement('strong');
+  match.textContent = text.slice(start, start + typedValue.length);
+  element.replaceChildren(text.slice(0, start), match, text.slice(start + typedValue.length));
+}
+
+function getLibraryLabel(result) {
+  const saved = savedLibraryItems.find(item =>
+    String(item.MediaId) === String(result.id) && item.MediaType === result.media_type
+  );
+  if (!saved?.typeOfSave?.length) return '';
+  return saved.typeOfSave.includes('Currently Watching') ? 'Watching' : 'In library';
+}
+
+function getPersonRole(department) {
+  const roles = { Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Production: 'Producer' };
+  return roles[department] ?? department ?? 'Person';
+}
+
+function createSuggestionItem(dropdown, input, name, result) {
+  const item = document.createElement('div');
+  item.classList.add('recent-search-item', 'search-suggestion-item');
+
+  const queryText = document.createElement('span');
+  queryText.classList.add('recent-search-query');
+  queryText.textContent = name;
+
+  const typeText = document.createElement('span');
+  typeText.classList.add('search-suggestion-type');
+  const type = result.media_type === 'person'
+    ? getPersonRole(result.known_for_department)
+    : { movie: 'Movie', tv: 'Series' }[result.media_type];
+  const year = (result.release_date || result.first_air_date || '').slice(0, 4);
+  const rating = result.vote_average > 0 ? `★ ${result.vote_average.toFixed(1)}` : '';
+  typeText.textContent = [type, year, rating].filter(Boolean).join(', ');
+
+  const image = document.createElement('img');
+  image.classList.add('search-suggestion-image');
+  image.alt = '';
+
+  const fallbackImage = notFoundSvgPaths[result.media_type === 'person' ? 'ProfileNotFound' : 'PosterNotFound'];
+  const imagePath = result.poster_path || result.profile_path;
+  image.src = imagePath ? `https://image.tmdb.org/t/p/w92${imagePath}` : fallbackImage;
+  image.addEventListener('error', () => { image.src = fallbackImage; }, { once: true });
+
+  item.append(image, queryText);
+
+  const libraryLabel = getLibraryLabel(result);
+  if (libraryLabel) {
+    const badge = document.createElement('span');
+    badge.classList.add('search-library-badge');
+    badge.textContent = libraryLabel;
+    item.append(badge);
+  }
+
+  item.append(typeText);
+
+  item.addEventListener('click', async () => {
+    input.value = name;
+    dropdown.classList.remove('visible');
+    await window.electronAPI.addSearchHistoryItem(name);
+    if (result.media_type === 'person')
+      openProfilePage(result.id);
+    else
+      openDetailPage(result.id, result.media_type);
+  });
+
+  return item;
 }
 
 async function renderHistory(dropdown, input) {
@@ -2044,10 +2277,7 @@ async function renderHistory(dropdown, input) {
 
   dropdown.innerHTML = '';
 
-  if (!history || history.length === 0) {
-    dropdown.classList.remove('visible');
-    return;
-  }
+  if (!history || history.length === 0) return;
 
   history.forEach(({ query, timestamp }) => {
     const item = document.createElement('div');
@@ -2073,12 +2303,7 @@ async function renderHistory(dropdown, input) {
       try {
         await window.electronAPI.removeSearchHistoryItem(query);
         item.remove();
-        const allItemsHidden = Array.from(dropdown.children).every(child => 
-          child.classList.contains('hide')
-        );
-        if (dropdown.children.length === 0 || allItemsHidden) {
-          dropdown.classList.remove('visible');
-        }
+        filterDropdown(input.value.trim().toLowerCase());
       } catch (err) {
         console.error('Failed to remove search history item:', err);
       }
