@@ -610,6 +610,7 @@ async function insertMoreLikeThis(data) {
   try {
     const section = document.getElementById("div-moreLikeThis");
     const row = document.getElementById("div-moreLikeThisRow");
+    const rowContainer = document.getElementById("div-moreLikeThisRowContainer");
 
     const usable = (list) => (list?.results ?? [])
       .filter(item => item?.poster_path && Number(item.id) !== Number(MediaId));
@@ -624,7 +625,7 @@ async function insertMoreLikeThis(data) {
 
     const setOpen = async (opening, { scrollIntoView = false } = {}) => {
       toggleBtn.setAttribute("aria-expanded", String(opening));
-      row.classList.toggle("hidden", !opening);
+      rowContainer.classList.toggle("hidden", !opening);
 
       if (opening && !rendered) {
         rendered = true;
@@ -652,6 +653,9 @@ async function insertMoreLikeThis(data) {
     });
 
     section.classList.remove("hidden");
+
+    // show the arrows only when the row overflows (runs again whenever the row is resized)
+    new ResizeObserver(() => checkIfDivShouldHaveMoveToRightOrLeftButton([row])).observe(row);
 
     const Settings = await window.electronAPI.loadSettings();
     if (Settings?.["moreLikeThisOpen"]) setOpen(true);
@@ -2507,6 +2511,7 @@ function triggerLoadingGif() {
 })();
 
 setupBulkDownloadEvents();
+setupNavigationBtnHandler();
 triggerLoadingGif();
 manageSaveDropDowns();
 addSaveDropDownEventListener();

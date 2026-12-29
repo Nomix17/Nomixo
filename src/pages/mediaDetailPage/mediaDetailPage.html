@@ -71,13 +71,25 @@
               <p class="infoText" id="p-summaryParagraph"></p>
             </div>
             <div id="div-moreLikeThis" class="hidden">
-              <button id="btn-moreLikeThis" type="button" aria-expanded="false" aria-controls="div-moreLikeThisRow">
+              <button id="btn-moreLikeThis" type="button" aria-expanded="false" aria-controls="div-moreLikeThisRowContainer">
                 <h2>More like this</h2>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" aria-hidden="true">
                   <path d="M311.1 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L243.2 256 73.9 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/>
                 </svg>
               </button>
-              <div id="div-moreLikeThisRow" class="hidden"></div>
+              <div id="div-moreLikeThisRowContainer" class="movieElementsDiv hidden">
+                <div id="div-moreLikeThisRow" class="div-hidingScrollBar"></div>
+                <button type="button" class="movingArrowButton moveMovieElementsToTheLeftBtn" aria-label="Scroll left">
+                  <svg class="goRightIcon" viewBox="6 0 12 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6"/>
+                  </svg>
+                </button>
+                <button type="button" class="movingArrowButton moveMovieElementsToTheRightBtn" aria-label="Scroll right">
+                  <svg class="goLeftIcon" viewBox="6 0 12 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 6l6 6-6 6"/>
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
           <div id="bottomButtonsDiv">
