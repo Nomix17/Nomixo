@@ -545,21 +545,11 @@ async function addTrailerEventListener() {
 }
 
 function addInspectBackdropImage(titleElement) {
-  const toggleDownloadBackdropBtn = (create) => {
-    if(create) {
-      const btn = document.createElement("div");
-      btn.classList.add("download-backdrop-btn");
-      btn.innerHTML = downloadIcon + "<p>Save Backdrop</p>";
-      document.querySelector("body").appendChild(btn);
-      btn.classList.add("show");
-      btn.addEventListener("click", downloadBackdrop);
-    } else {
-      const btn = document.querySelector(".download-backdrop-btn");
-      btn.classList.add("hide");
-      setTimeout(() => {
-        btn.remove();
-      }, 100);
-    }
+  const downloadBackdropBtn = document.getElementById("downloadBackdropBtn");
+  downloadBackdropBtn.addEventListener("click", downloadBackdrop);
+
+  const toggleDownloadBackdropBtn = (show) => {
+    downloadBackdropBtn.classList.toggle("show", show);
   };
 
   const toggleBackdropInspection = (inspect) => {
