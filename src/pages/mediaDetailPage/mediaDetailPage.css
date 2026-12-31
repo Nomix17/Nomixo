@@ -200,6 +200,12 @@ p{
   cursor:ew-resize;
 }
 
+#EpisodesContainer,
+#div-movieMedias {
+  min-width: min(26vw, 100%);
+  max-width: min(47vw, 100%);
+}
+
 #div-torrentSidePanel {
   backdrop-filter: blur(20px);
   background-color: rgba(var(--background-color),0.8);
@@ -2917,8 +2923,8 @@ html::-webkit-scrollbar-thumb {
 #div-episodesSidePanel,
 #div-torrentSidePanel {
   flex-shrink: 1;
-  min-width: 240px;
-  max-width: 60vw;
+  min-width: max(240px, 26vw);
+  max-width: 47vw;
 }
 .div-TorrentMedia .div-MediaDescription { min-width: 0; }
 

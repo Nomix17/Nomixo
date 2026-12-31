@@ -267,9 +267,9 @@ function createEpisodeEventListeners(SeasonDiv, EpisodeElement, episodeInfo) {
     handleEpisodeElementColoring(SeasonDiv,EpisodeElement);
     try {
       torrentSidePanel.classList.add("preloadingTorrent");
-      const defaultRatio = await getDefaultRatio();
-      resizeTorrentAndEpisodeElement(defaultRatio,episodeResultsList);
-      resizeTorrentAndEpisodeElement(defaultRatio,torrentResultsList);
+      const panelSize = await getPanelSize();
+      resizeTorrentAndEpisodeElement(panelSize,episodeResultsList);
+      resizeTorrentAndEpisodeElement(panelSize,torrentResultsList);
       addSpaceToTopOfTorrentContainer();
 
       document.documentElement.classList.add("torrent-panel-open");
@@ -1028,20 +1028,20 @@ function displaySeason(seasonIndex) {
   }
 }
 
-async function getDefaultRatio() {
+async function getPanelSize() {
   const systemSettings = await window.electronAPI.loadSettings();
-  return systemSettings?.defaultDivRadio ?? 0.3;
+  return systemSettings?.panelSize ?? 0;
 }
 
 async function handleDivsResize() {
-  const defaultRatio = await getDefaultRatio();
+  const panelSize = await getPanelSize();
 
-  resizeTorrentAndEpisodeElement(defaultRatio,episodeResultsList);
-  resizeTorrentAndEpisodeElement(defaultRatio,torrentResultsList);
+  resizeTorrentAndEpisodeElement(panelSize,episodeResultsList);
+  resizeTorrentAndEpisodeElement(panelSize,torrentResultsList);
 
   window.addEventListener("resize",(event)=>{
-    resizeTorrentAndEpisodeElement(defaultRatio,episodeResultsList);
-    resizeTorrentAndEpisodeElement(defaultRatio,torrentResultsList);
+    resizeTorrentAndEpisodeElement(panelSize,episodeResultsList);
+    resizeTorrentAndEpisodeElement(panelSize,torrentResultsList);
   });
 
   dragResizeDiv(episodeResultsList);
@@ -1062,9 +1062,8 @@ async function handleDivsResize() {
   });
 }
 
-function resizeTorrentAndEpisodeElement(radio,DivElement) {
-  DivElement.style.maxWidth = window.innerWidth*radio+"px";
-  DivElement.style.minWidth = window.innerWidth*radio+"px";
+function resizeTorrentAndEpisodeElement(panelSize,DivElement) {
+  DivElement.style.width = panelSize+"px";
 }
 
 function addMediaToLibrary(typeOfSave = "Watch Later", setAsPressed = false) {
@@ -1137,7 +1136,7 @@ function dragResizeDiv(ToResizeDiv) {
       const listener = addEventListenerWithArgs(window,"mousemove",moveDiv,ToResizeDiv);
       window.addEventListener("mouseup",async()=>{
         const systemSettings = await window.electronAPI.loadSettings();
-        systemSettings["defaultDivRadio"] = calculatingDivRadio(ToResizeDiv);
+        systemSettings["panelSize"] = calculatePanelSize(ToResizeDiv);
         await window.electronAPI.applySettings(systemSettings);
         window.removeEventListener("mousemove",listener);
       },{once:true});
@@ -1145,15 +1144,13 @@ function dragResizeDiv(ToResizeDiv) {
   });
 }
 
-function calculatingDivRadio(DivElement) {
-  return parseFloat(DivElement.style.maxWidth) / window.innerWidth;
+function calculatePanelSize(DivElement) {
+  return parseFloat(DivElement.style.width);
 }
 
-function moveDiv(event,ToResizeDiv) {
-  const leftBorderPos = ToResizeDiv.getBoundingClientRect().left;
-  const mousePos = event.clientX; 
-  ToResizeDiv.style.maxWidth = parseInt(ToResizeDiv.style.maxWidth) + leftBorderPos-mousePos+"px";
-  ToResizeDiv.style.minWidth = parseInt(ToResizeDiv.style.minWidth) + leftBorderPos-mousePos+"px";
+function moveDiv(event, ToResizeDiv) {
+  const rightBorderPos = ToResizeDiv.getBoundingClientRect().right;
+  ToResizeDiv.style.width = rightBorderPos - event.clientX + "px";
 }
 
 function getSelectSeasonContainerHeight() {
