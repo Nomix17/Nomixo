@@ -2945,7 +2945,7 @@ html::-webkit-scrollbar-thumb {
   }
 }
 
-@media (max-width: 880px) {
+@media (max-width: 800px) {
   #div-middle {
     flex-direction: column;
     padding: 0 16px;
@@ -3101,4 +3101,170 @@ html::-webkit-scrollbar-thumb {
   .bulk-footer { padding: 12px 16px 14px; }
   .bulk-season-name { max-width: 110px; }
   .bulk-options { flex-direction: column; }
+}
+
+@media (max-width: 800px) {
+  #div-movieDetails { display: contents; }
+
+  #h1-MovieTitle,
+  #div-MovieLogoTitleContainer,
+  #div-collectionInfos { order: 1; align-self: center; text-align: center; margin: 12px 0; }
+  #div-genelareInfos { order: 2; justify-content: center; gap: 24px; padding: 0; }
+  #p-movieDuration,
+  #p-movieYearOfRelease { margin: 0; }
+  #div-genresInfos { order: 3; max-width: none; text-align: center; padding: 12px 0 0; }
+  #div-genresInfos h2 { display: none; }
+  #bottomButtonsDiv {
+    order: 4;
+    max-width: none;
+    justify-content: center;
+    border-top: none;
+    padding: 8px 0 16px;
+  }
+
+  #div-movieSummary {
+    order: 5;
+    max-width: none;
+    margin: 0;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .infoText { padding: 0; line-height: 1.6; }
+  #div-directorInfos { order: 6; max-width: none; }
+  #div-castInfos { order: 7; max-width: none; }
+  #div-moreLikeThis { order: 8; }
+
+  .people-row {
+    flex-direction: row;
+    width: 100%;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding: 4px 0 8px;
+  }
+  .person-item {
+    flex-direction: column;
+    width: 104px;
+    gap: 8px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    text-align: center;
+  }
+  .person-avatar { width: 72px; height: 72px; }
+  .person-text { width: 100%; }
+}
+
+@media (max-width: 800px) {
+  #h1-MovieTitle,
+  #div-MovieLogoTitleContainer,
+  #div-collectionInfos { margin: 32px 0 20px; }
+  #div-genresInfos { padding-top: 20px; }
+  #div-genresInfos .btn-MovieDetailsButtons {
+    height: 28px;
+    margin: 4px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    color: rgba(var(--text-color), 0.75);
+    background: transparent;
+    border-width: 1px;
+  }
+  #bottomButtonsDiv { gap: 14px; padding: 28px 0 40px; }
+  #div-movieSummary { padding-top: 16px; }
+}
+
+@media (max-width: 800px) {
+  #bottomButtonsDiv {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 500;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 30px;
+    background: rgba(var(--background-color), 0.85);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  #div-middle::after { content: ""; flex: none; height: 88px; }
+  #div-movieSummary { margin-top: 28px; }
+}
+@media (max-width: 420px) {
+  #div-middle::after { height: 140px; }
+}
+
+#btn-toggleActions { display: none; }
+@media (max-width: 800px) {
+  #bottomButtonsDiv {
+    right: 0;
+    border-right: none;
+    border-radius: 30px 0 0 30px;
+    transform: translateX(calc(100% - 52px));
+    transition: transform 0.25s ease;
+  }
+  #bottomButtonsDiv.is-open { transform: none; }
+
+  #btn-toggleActions {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: var(--pill-height);
+    padding: 0;
+    border: none;
+    border-radius: 22px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  #btn-toggleActions:hover { background: rgba(255,255,255,0.15); }
+  #btn-toggleActions:focus-visible { outline: 2px solid rgba(var(--accent-color)); }
+  #btn-toggleActions svg { width: 20px; height: 20px; cursor: pointer; transition: transform 0.25s ease; }
+  #bottomButtonsDiv.is-open #btn-toggleActions svg { transform: rotate(180deg); }
+
+  #bottomButtonsDiv:not(.is-open) > :not(#btn-toggleActions) {
+    visibility: hidden;
+    transition: visibility 0s 0.25s;
+  }
+}
+
+
+@media (max-width: 800px) {
+  #bottomButtonsDiv > .split-save-btn,
+  #bottomButtonsDiv > #movie-trailer-div,
+  #bottomButtonsDiv > #bulk-download-div {
+    background-image: none !important;
+    background-color: rgb(var(--background-color));
+  }
+}
+
+@media (max-width: 800px) {
+  .split-save-btn,
+  #movie-trailer-div,
+  #bulk-download-div { background-image: none !important; }
+}
+
+@media (max-width: 800px) {
+  #bottomButtonsDiv { padding-left: 52px; }
+  #btn-toggleActions {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 800px) {
+  #bottomButtonsDiv { max-width: calc(100% - 8px); }
+  .split-save-btn,
+  #movie-trailer-div,
+  #bulk-download-div { flex: 1 0 auto; }
+  .split-save-btn__main,
+  #movie-trailer-div .button-wrapper,
+  #bulk-download-div .button-wrapper { flex: 1; justify-content: center; }
+}
+@media (max-width: 630px) {
+  #div-middle::after { height: 180px; }
 }

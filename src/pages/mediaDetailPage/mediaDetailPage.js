@@ -2512,3 +2512,11 @@ handleDivsResize();
 handleFullScreenIcon();
 loadIconsDynamically();
 handleNavigationWithArrowKeys(focusFunction);
+
+
+function toggleActionBar() {
+  const toggle = document.getElementById("btn-toggleActions");
+  const isOpen = document.getElementById("bottomButtonsDiv").classList.toggle("is-open");
+  toggle.setAttribute("aria-expanded", String(isOpen));
+  toggle.setAttribute("aria-label", isOpen ? "Hide actions" : "Show actions");
+}
