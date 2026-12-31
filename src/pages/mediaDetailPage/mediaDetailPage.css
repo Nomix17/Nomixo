@@ -3189,11 +3189,8 @@ html::-webkit-scrollbar-thumb {
     backdrop-filter: blur(16px);
     box-shadow: 0 10px 30px rgba(0,0,0,0.45);
   }
-  #div-middle::after { content: ""; flex: none; height: 88px; }
+  #div-middle:has(#bottomButtonsDiv.is-open)::after { content: ""; flex: none; height: 88px; }
   #div-movieSummary { margin-top: 28px; }
-}
-@media (max-width: 420px) {
-  #div-middle::after { height: 140px; }
 }
 
 #btn-toggleActions { display: none; }
@@ -3264,7 +3261,4 @@ html::-webkit-scrollbar-thumb {
   .split-save-btn__main,
   #movie-trailer-div .button-wrapper,
   #bulk-download-div .button-wrapper { flex: 1; justify-content: center; }
-}
-@media (max-width: 630px) {
-  #div-middle::after { height: 180px; }
 }
